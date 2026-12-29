@@ -116,21 +116,103 @@ app.get('/login', function (req, res) {
   res.render('main', {});
 });
 
-app.get('/main', function (req, res) {
-  const xhr = require('xmlhttprequest').XMLHttpRequest;
-  const xhttp = new xhr();
-  xhttp.onreadystatechange = function () {
-    if (this.readyState == 4 && this.status == 200) {
-      const x = this.responseText;
-      res.render('index2', { data: JSON.parse(x) });
+const https = require('https');
+
+function fetchJson(url) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, { headers: { 'User-Agent': 'LIBOFLY-OnlineLibrary/1.0' } }, (resp) => {
+      let raw = '';
+      resp.on('data', (chunk) => (raw += chunk));
+      resp.on('end', () => {
+        if (resp.statusCode >= 200 && resp.statusCode < 300) {
+          try {
+            resolve(JSON.parse(raw));
+          } catch (e) {
+            reject(e);
+          }
+        } else {
+          reject(new Error(`HTTP ${resp.statusCode}`));
+        }
+      });
+    });
+    req.on('error', reject);
+  });
+}
+
+app.get('/api/search', async function (req, res) {
+  const prefix = req.query.prefix || 'intitle:';
+  const query = (req.query.q || '').trim();
+  if (!query) return res.json({ items: [] });
+
+  try {
+    const gbUrl = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(prefix + query)}&maxResults=15`;
+    const gbData = await fetchJson(gbUrl);
+    return res.json({ items: gbData.items || [] });
+  } catch (gbErr) {
+    try {
+      const olParamMap = {
+        'intitle:': 'title',
+        'inauthor:': 'author',
+        'inpublisher:': 'publisher',
+        'subject:': 'subject',
+      };
+      const param = olParamMap[prefix] || 'q';
+      const olUrl = `https://openlibrary.org/search.json?${param}=${encodeURIComponent(query)}&limit=15`;
+      const olData = await fetchJson(olUrl);
+      const items = (olData.docs || []).map((doc) => ({
+        id: doc.key,
+        volumeInfo: {
+          title: doc.title || 'Untitled',
+          authors: doc.author_name || [],
+          publisher: (doc.publisher && doc.publisher[0]) || '',
+          publishedDate: doc.first_publish_year ? String(doc.first_publish_year) : '',
+        },
+      }));
+      return res.json({ items });
+    } catch (olErr) {
+      return res.status(502).json({ error: `Search unavailable (${gbErr.message} / ${olErr.message})` });
     }
-  };
-  xhttp.open(
-    'GET',
-    `https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(req.query.val || '')}`,
-    true
-  );
-  xhttp.send();
+  }
+});
+
+app.get('/main', async function (req, res) {
+  const val = (req.query.val || '').trim();
+  if (!val) return res.redirect('/login');
+
+  try {
+    if (val.startsWith('/works/')) {
+      const work = await fetchJson(`https://openlibrary.org${val}.json`);
+      const desc =
+        typeof work.description === 'string'
+          ? work.description
+          : (work.description && work.description.value) || 'No description available.';
+      const coverId = work.covers && work.covers[0];
+      const thumb = coverId
+        ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg`
+        : 'https://via.placeholder.com/180x260?text=No+Cover';
+      const olLink = `https://openlibrary.org${val}`;
+      return res.render('index2', {
+        data: {
+          volumeInfo: {
+            title: work.title || 'Untitled',
+            authors: (work.authors || []).map((a) => (a.author && a.author.key) || 'Author'),
+            publisher: 'Open Library',
+            publishedDate: work.first_publish_date || '',
+            description: desc,
+            categories: work.subjects ? [work.subjects[0]] : ['General'],
+            previewLink: olLink,
+            imageLinks: { thumbnail: thumb },
+          },
+          accessInfo: { webReaderLink: olLink },
+        },
+      });
+    }
+
+    const gbData = await fetchJson(`https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(val)}`);
+    return res.render('index2', { data: gbData });
+  } catch (err) {
+    return res.status(502).send(`Could not load book details: ${err.message}`);
+  }
 });
 
 app.listen(port, function () {

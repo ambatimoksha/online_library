@@ -35,7 +35,7 @@ function runSearch() {
 
     resultEl.innerHTML = '<p style="margin-top:15px;">Searching...</p>';
 
-    const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(currentQueryPrefix + value)}`;
+    const url = `/api/search?prefix=${encodeURIComponent(currentQueryPrefix)}&q=${encodeURIComponent(value)}`;
     fetch(url)
         .then((res) => {
             if (!res.ok) throw new Error('HTTP ' + res.status);
