@@ -1,142 +1,67 @@
+let currentQueryPrefix = 'intitle:';
+let ar = [];
 
-let btn1=$('.btn1');
-let btn2=$('.btn2');
-let btn3=$('.btn3');
-let btn4=$('.btn4');
-let ar=[];
-
-btn1.on('click',function(){
-
+function showSearchPanel(prefix, placeholderText) {
+    currentQueryPrefix = prefix;
     $('.con').css('display', 'none');
     $('.displayy').css('display', 'block');
+    $('#inp').attr('placeholder', placeholderText).focus();
+    $('#result').html('');
+}
 
-
-    $('#sub').on('click',function ()
-    {
-        let value=$('#inp').val();
-        let xhttp = new XMLHttpRequest();
-        xhttp.onreadystatechange = function () {
-            if (this.readyState == 4 && this.status == 200)
-            {
-                ar=[];
-                let x=this.responseText;
-                x=JSON.parse(x);
-                document.getElementById("result").innerHTML=" ";
-                for (var i = 0; i < x.items.length; i++) {
-
-                    var item = x.items[i];
-                    ar[i]=item.id;
-                    document.getElementById("result").innerHTML +=`<br><li id=${i} ><a href="/main?val=${item.id}">${item.volumeInfo.title}</a></li>`;
-                }
-            }
-        };
-        xhttp.open("GET", `https://www.googleapis.com/books/v1/volumes?q=intitle:${value}`, true);
-        xhttp.send();
-    })
+$('.btn1').on('click', function () {
+    showSearchPanel('intitle:', 'Enter book title...');
 });
-btn2.on('click',function() {
 
-    $('.con').css('display', 'none');
-    $('.displayy').css('display', 'block');
-
-
-    $('#sub').on('click',function ()
-    {
-        let value=$('#inp').val();
-        let xhttp = new XMLHttpRequest();
-        xhttp.onreadystatechange = function () {
-            if (this.readyState == 4 && this.status == 200)
-            {
-                ar=[];
-                let x=this.responseText;
-                x=JSON.parse(x);
-                document.getElementById("result").innerHTML=" ";
-                for (var i = 0; i < x.items.length; i++) {
-
-                    var item = x.items[i];
-                    ar[i]=item.id;
-                    document.getElementById("result").innerHTML +=`<br><li id=${i} ><a href="/main?val=${item.id}">${item.volumeInfo.title}</a></li>`;
-                }
-            }
-        };
-        xhttp.open("GET", `https://www.googleapis.com/books/v1/volumes?q=inauthor:${value}`, true);
-        xhttp.send();
-    })
-
+$('.btn2').on('click', function () {
+    showSearchPanel('inauthor:', 'Enter author name...');
 });
-btn3.on('click',function() {
 
-    $('.con').css('display', 'none');
-    $('.displayy').css('display', 'block');
-
-
-    $('#sub').on('click',function ()
-    {
-        let value=$('#inp').val();
-        let xhttp = new XMLHttpRequest();
-        xhttp.onreadystatechange = function () {
-            if (this.readyState == 4 && this.status == 200)
-            {
-                ar=[];
-                let x=this.responseText;
-                x=JSON.parse(x);
-                document.getElementById("result").innerHTML=" ";
-                for (var i = 0; i < x.items.length; i++) {
-
-                    var item = x.items[i];
-                    ar[i]=item.id;
-                    document.getElementById("result").innerHTML +=`<br><li id=${i} ><a href="/main?val=${item.id}">${item.volumeInfo.title}</a></li>`;
-                }
-            }
-        };
-        xhttp.open("GET", `https://www.googleapis.com/books/v1/volumes?q=inpublisher:${value}`, true);
-        xhttp.send();
-    })
-
+$('.btn3').on('click', function () {
+    showSearchPanel('inpublisher:', 'Enter publisher name...');
 });
-btn4.on('click',function() {
 
-    $('.con').css('display', 'none');
-    $('.displayy').css('display', 'block')
-
-
-    $('#sub').on('click',function ()
-    {
-        let value=$('#inp').val();
-        let xhttp = new XMLHttpRequest();
-        xhttp.onreadystatechange = function () {
-            if (this.readyState == 4 && this.status == 200)
-            {
-                ar=[];
-                let x=this.responseText;
-                x=JSON.parse(x);
-                document.getElementById("result").innerHTML=" ";
-                for (var i = 0; i < x.items.length; i++) {
-
-                    var item = x.items[i];
-                    ar[i]=item.id;
-                    document.getElementById("result").innerHTML +=`<br><li id=${i} ><a href="/main?val=${item.id}">${item.volumeInfo.title}</a></li>`;
-                }
-            }
-        };
-        xhttp.open("GET", `https://www.googleapis.com/books/v1/volumes?q=subject:${value}`, true);
-        xhttp.send();
-    })
-
+$('.btn4').on('click', function () {
+    showSearchPanel('subject:', 'Enter genre / subject...');
 });
-// function call(e){
-//     console.log(e);
-//     let id=e.id;
-//     console.log(e.id);
-//     let val=(ar[id]);
-//     console.log(val);
-//     let URL=`http://localhost:5000/main?val=${val}`;
-//     $.ajax({
-//         url:URL,
-//         type:'GET',
-//         success:function(data){
-//
-//         }
-//     })
-// }
 
+function runSearch() {
+    const value = ($('#inp').val() || '').trim();
+    const resultEl = document.getElementById('result');
+    if (!value) {
+        resultEl.innerHTML = '<p style="color:#d9534f;margin-top:15px;">Please enter a search term.</p>';
+        return;
+    }
+
+    resultEl.innerHTML = '<p style="margin-top:15px;">Searching...</p>';
+
+    const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(currentQueryPrefix + value)}`;
+    fetch(url)
+        .then((res) => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        })
+        .then((data) => {
+            ar = [];
+            if (!data.items || data.items.length === 0) {
+                resultEl.innerHTML = '<p style="color:#d9534f;margin-top:15px;">No books found. Check spelling or try another keyword.</p>';
+                return;
+            }
+            let html = '';
+            for (let i = 0; i < data.items.length; i++) {
+                const item = data.items[i];
+                ar[i] = item.id;
+                const title = (item.volumeInfo && item.volumeInfo.title) || 'Untitled';
+                html += `<br><li id="${i}"><a href="/main?val=${encodeURIComponent(item.id)}">${title}</a></li>`;
+            }
+            resultEl.innerHTML = html;
+        })
+        .catch((err) => {
+            resultEl.innerHTML = `<p style="color:#d9534f;margin-top:15px;">Search failed: ${err.message}</p>`;
+        });
+}
+
+$('#sub').on('click', runSearch);
+$('#inp').on('keypress', function (e) {
+    if (e.which === 13) runSearch();
+});
