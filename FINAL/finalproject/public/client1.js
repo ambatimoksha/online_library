@@ -26,7 +26,7 @@ btn1.on('click',function(){
 
                     var item = x.items[i];
                     ar[i]=item.id;
-                    document.getElementById("result").innerHTML +=`<br><li id=${i} ><a href="http://localhost:5000/main?val=${item.id}">${item.volumeInfo.title}</a></li>`;
+                    document.getElementById("result").innerHTML +=`<br><li id=${i} ><a href="/main?val=${item.id}">${item.volumeInfo.title}</a></li>`;
                 }
             }
         };
@@ -55,7 +55,7 @@ btn2.on('click',function() {
 
                     var item = x.items[i];
                     ar[i]=item.id;
-                    document.getElementById("result").innerHTML +=`<br><li id=${i} ><a href="http://localhost:5000/main?val=${item.id}">${item.volumeInfo.title}</a></li>`;
+                    document.getElementById("result").innerHTML +=`<br><li id=${i} ><a href="/main?val=${item.id}">${item.volumeInfo.title}</a></li>`;
                 }
             }
         };
@@ -85,7 +85,7 @@ btn3.on('click',function() {
 
                     var item = x.items[i];
                     ar[i]=item.id;
-                    document.getElementById("result").innerHTML +=`<br><li id=${i} ><a href="http://localhost:5000/main?val=${item.id}">${item.volumeInfo.title}</a></li>`;
+                    document.getElementById("result").innerHTML +=`<br><li id=${i} ><a href="/main?val=${item.id}">${item.volumeInfo.title}</a></li>`;
                 }
             }
         };
@@ -115,7 +115,7 @@ btn4.on('click',function() {
 
                     var item = x.items[i];
                     ar[i]=item.id;
-                    document.getElementById("result").innerHTML +=`<br><li id=${i} ><a href="http://localhost:5000/main?val=${item.id}">${item.volumeInfo.title}</a></li>`;
+                    document.getElementById("result").innerHTML +=`<br><li id=${i} ><a href="/main?val=${item.id}">${item.volumeInfo.title}</a></li>`;
                 }
             }
         };
